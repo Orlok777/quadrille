@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 const RACINE = __DIR__ . '/..';
 
+date_default_timezone_set('Europe/Paris');
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
@@ -27,12 +28,21 @@ function conf(string $cle): string
         'database_url'  => getenv('DATABASE_URL'),
         'mail_mode'     => getenv('MAIL_MODE'),
         'mail_from'     => getenv('MAIL_FROM'),
-        'brevo_api_key' => getenv('BREVO_API_KEY'),
+        'mail_api_url'  => getenv('MAIL_API_URL'),
+        'mail_api_key'  => getenv('MAIL_API_KEY'),
+        'smtp_host'     => getenv('SMTP_HOST'),
+        'smtp_port'     => getenv('SMTP_PORT'),
+        'smtp_user'     => getenv('SMTP_USER'),
+        'smtp_pass'     => getenv('SMTP_PASS'),
+        'dico_lex'      => getenv('DICO_LEX'),
+        'jdict_jar'     => getenv('JDICT_JAR'),
+        'jdict_definitions' => getenv('JDICT_DEFINITIONS'),
         'secret'        => getenv('SECRET'),
         'xff_hops'      => getenv('XFF_HOPS'),
         'contact_email' => getenv('CONTACT_EMAIL'),
     ];
-    return (string) ($config[$cle] ?? '');
+    // En local, les identifiants SMTP restent dans les variables d'environnement du poste.
+    return (string) (($config[$cle] ?? '') !== '' ? $config[$cle] : (getenv(strtoupper($cle)) ?: ''));
 }
 
 if (strlen(conf('secret')) < 32) {
@@ -43,8 +53,8 @@ $enHttps = str_starts_with(conf('app_url'), 'https://');
 
 header_remove('X-Powered-By');
 header('Content-Type: text/html; charset=utf-8');
-// Aucune ressource externe, aucun JavaScript : la politique peut être très stricte.
-header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+// Aucune ressource externe, aucun script en ligne : seuls nos fichiers .js et .css sont autorisés.
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 // Évite la fuite du jeton de réinitialisation via l'en-tête Referer.
@@ -96,5 +106,8 @@ require __DIR__ . '/securite.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/compte.php';
 require __DIR__ . '/mail.php';
+require __DIR__ . '/moteur.php';
 require __DIR__ . '/parties.php';
+require __DIR__ . '/discussion.php';
+require __DIR__ . '/profil.php';
 require __DIR__ . '/vues.php';

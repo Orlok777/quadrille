@@ -8,30 +8,15 @@ if (!$utilisateur) {
     rediriger('index.php');
 }
 
-$erreur = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $regles = [['partie:' . $utilisateur['id'], 20, 3600]];   // 20 créations par heure et par compte
-    if (!csrf_valide()) {
-        http_response_code(400);
-        $erreur = MSG_CSRF;
-    } elseif (!in_array((int) champ('taille'), TAILLES_GRILLE, true)) {
-        $erreur = 'Taille de grille invalide.';
-    } elseif (limite_atteinte($regles)) {
-        http_response_code(429);
-        $erreur = 'Trop de parties créées. Réessayez plus tard.';
-    } else {
-        compter_essai($regles);
-        try {
-            $id = creer_partie($utilisateur, (int) champ('taille'));
-            rediriger('partie.php?id=' . $id);
-        } catch (RuntimeException $e) {
-            error_log((string) $e);   // détail technique dans le journal, pas à l'écran
-            $erreur = 'Le moteur de jeu est indisponible : impossible de créer la partie.';
-        }
-    }
-}
-
 $parties = parties_du_joueur((int) $utilisateur['id']);
+// Une partie dont le temps est écoulé passe à « Terminée » même si personne n'a rouvert sa page.
+$enCours = array_filter($parties, fn ($p) => $p['etat'] === 'en_cours');
+if ($enCours) {
+    foreach ($enCours as $p) {
+        terminer_si_echue((int) $p['partie']);
+    }
+    $parties = parties_du_joueur((int) $utilisateur['id']);
+}
 
 page_debut('Mes parties', 'interieur');
 ?>
@@ -40,8 +25,10 @@ page_debut('Mes parties', 'interieur');
 <main class="contenu">
     <div class="titre-ligne">
         <h1>Mes parties</h1>
-        <form method="post" class="nouvelle-partie">
+        <form method="post" action="salons.php" class="nouvelle-partie">
             <?php champ_csrf(); ?>
+            <input type="hidden" name="action" value="creer">
+            <input type="hidden" name="duree" value="<?= DUREE_DEFAUT ?>">
             <label for="taille">Grille</label>
             <select id="taille" name="taille">
                 <?php foreach (TAILLES_GRILLE as $t): ?>
@@ -52,10 +39,9 @@ page_debut('Mes parties', 'interieur');
         </form>
     </div>
 
-    <?php alerte($erreur); ?>
 
     <?php if (!$parties): ?>
-        <p class="mention">Aucune partie pour l'instant. Créez-en une pour commencer.</p>
+        <p class="mention">Aucune partie pour l'instant. Créez-en une, ou rejoignez un <a href="salons.php">salon ouvert</a>.</p>
     <?php else: ?>
         <ul class="parties">
             <?php foreach ($parties as $p): ?>
