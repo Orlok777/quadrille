@@ -17,6 +17,8 @@ page_debut('Confidentialité', 'simple');
     <ul>
         <li><b>Compte :</b> pseudo, adresse e-mail, dates de création, de confirmation et de dernière connexion.</li>
         <li><b>Mot de passe :</b> jamais conservé en clair, seulement son empreinte (Argon2id).</li>
+        <li><b>Profil public, si vous le remplissez :</b> présentation et avatar. L'image est redimensionnée et ses métadonnées (position GPS, appareil) sont supprimées. Vous pouvez rendre votre profil privé à tout moment.</li>
+        <li><b>Jeu :</b> grilles, mots proposés, scores et messages de discussion.</li>
         <li><b>Double authentification, si vous l'activez :</b> la clé, chiffrée, et vos codes de secours, hachés.</li>
         <li><b>Sécurité :</b> pour limiter les tentatives de connexion, une empreinte de votre adresse IP (jamais l'adresse elle-même), conservée 24 heures au plus.</li>
         <li><b>Cookie :</b> un seul cookie de session, indispensable à la connexion. Aucun cookie publicitaire, aucune mesure d'audience, aucune ressource chargée depuis un site tiers.</li>
@@ -35,12 +37,14 @@ page_debut('Confidentialité', 'simple');
         <li>Compte sans connexion pendant 3 ans : supprimé automatiquement.</li>
         <li>Liens de confirmation et de réinitialisation : 24 heures et 30 minutes, à usage unique.</li>
         <li>Compteurs de tentatives : 24 heures.</li>
+        <li>Salons jamais lancés : fermés après 24 heures. Vos messages sont supprimés avec votre compte.</li>
     </ul>
 
     <h2>Qui y a accès</h2>
     <ul>
         <li><b>Render</b> (hébergement du site et de la base, centre de données de Francfort, Union européenne).</li>
-        <li><b>Brevo</b> (envoi des e-mails du site, France) : reçoit votre adresse e-mail et le contenu du message.</li>
+        <li><b>API d'envoi d'e-mails mise à disposition par l'enseignant</b> (projet universitaire) : reçoit votre adresse e-mail et le contenu du message.</li>
+        <li><b>Les autres joueurs</b> : votre pseudo, vos scores et vos messages dans les salons où vous jouez ; votre profil seulement s'il est public.</li>
         <li><b>Have I Been Pwned</b> : pour vérifier qu'un nouveau mot de passe n'a pas fuité, seuls les 5 premiers caractères de son empreinte sont envoyés. Le mot de passe ne quitte jamais notre serveur.</li>
     </ul>
 
