@@ -1,0 +1,12 @@
+.git
+.claude
+config.php
+data/*
+!data/.htaccess
+vendor
+moteur/bin
+moteur/data/*.lex
+jdict/target
+CRA1
+Consignes
+Docs

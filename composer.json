@@ -1,0 +1,12 @@
+{
+    "name": "but2/quadrille",
+    "description": "Site web du jeu de Boggle (SAE S3, module L3)",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "phpmailer/phpmailer": "^6.9"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}
