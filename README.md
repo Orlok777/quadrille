@@ -59,7 +59,7 @@ compte, et les alertes sans gabarit (2FA activée, compte supprimé) ne sont env
 Définitions des mots : facultatives. Produire `definitions.dict` et `definitions.index` à partir du dump du
 Wiktionnaire (voir [jdict/README.md](jdict/README.md)) et les placer dans `data/` (`JDICT_DEFINITIONS`).
 
-`XFF_HOPS` indique combien d'adresses lire depuis la fin de `X-Forwarded-For` pour trouver l'IP réelle du client. Une mauvaise valeur rend la limitation de débit inefficace.
+`XFF_HOPS` indique combien d'adresses lire depuis la fin de `X-Forwarded-For` pour trouver l'IP réelle du client. Une mauvaise valeur rend la limitation de débit inefficace. Sur Render, la chaîne est « IP réelle, Cloudflare, proxy interne » : la valeur est donc 3.
 
 ## Sécurité en place
 
