@@ -8,6 +8,9 @@ const RACINE = __DIR__ . '/..';
 date_default_timezone_set('Europe/Paris');
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
+// Les traces d'exception ne contiennent pas les arguments des fonctions : sinon un mot de passe passé
+// à connecter() ou creer_compte() finirait en clair dans les journaux du serveur.
+ini_set('zend.exception_ignore_args', '1');
 
 set_exception_handler(function (Throwable $e): void {
     error_log((string) $e);
@@ -96,6 +99,11 @@ function db(): PDO
         throw new RuntimeException('database_url manquante ou invalide (postgresql://utilisateur:motdepasse@hote:port/base).');
     }
     $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s', $url['host'], $url['port'] ?? 5432, ltrim($url['path'], '/'));
+    // Base hébergée hors de Render (Neon) : ?sslmode=require impose une connexion chiffrée.
+    parse_str($url['query'] ?? '', $parametres);
+    if (in_array($parametres['sslmode'] ?? '', ['require', 'verify-ca', 'verify-full'], true)) {
+        $dsn .= ';sslmode=' . $parametres['sslmode'];
+    }
     $pdo = new PDO($dsn, rawurldecode($url['user']), rawurldecode($url['pass'] ?? ''), $options);
     migrer($pdo);
     return $pdo;

@@ -11,10 +11,10 @@ services:
     plan: free
     region: frankfurt
     envVars:
+      # Base PostgreSQL chez Neon (gratuite, sans expiration ; celle de Render expire après 30 jours).
+      # Adresse de connexion saisie à la main dans Render, avec ?sslmode=require.
       - key: DATABASE_URL
-        fromDatabase:
-          name: quadrille-db
-          property: connectionString
+        sync: false
       - key: SECRET
         generateValue: true
       - key: MAIL_MODE
