@@ -8,6 +8,9 @@ const RACINE = __DIR__ . '/..';
 date_default_timezone_set('Europe/Paris');
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
+// Les traces d'exception ne contiennent pas les arguments des fonctions : sinon un mot de passe passé
+// à connecter() ou creer_compte() finirait en clair dans les journaux du serveur.
+ini_set('zend.exception_ignore_args', '1');
 
 set_exception_handler(function (Throwable $e): void {
     error_log((string) $e);
