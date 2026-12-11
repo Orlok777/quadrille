@@ -18,11 +18,9 @@ services:
       - key: SECRET
         generateValue: true
       - key: MAIL_MODE
-        value: brevo
+        value: api   # API relais d'envoi de l'enseignant : Render bloque les ports SMTP
       - key: XFF_HOPS
         value: "3"   # IP réelle, puis Cloudflare, puis le proxy interne de Render (vérifié le 18/11/2026)
       # Renseignées à la main dans Render : elles ne doivent pas figurer dans le dépôt.
-      - key: MAIL_FROM
-        sync: false
-      - key: BREVO_API_KEY
+      - key: MAIL_API_KEY
         sync: false

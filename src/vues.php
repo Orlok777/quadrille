@@ -28,7 +28,7 @@ function page_fin(): void
 /** Bandeau des pages réservées aux membres. */
 function barre(array $utilisateur, string $active): void
 {
-    $liens = ['parties.php' => 'Mes parties', 'compte.php' => 'Mon compte'];
+    $liens = ['salons.php' => 'Salons', 'parties.php' => 'Mes parties', 'profil.php' => 'Mon profil', 'compte.php' => 'Mon compte'];
     ?>
 <header class="barre">
     <?php logo(); ?>
@@ -38,7 +38,7 @@ function barre(array $utilisateur, string $active): void
         <?php endforeach; ?>
     </nav>
     <div class="barre-compte">
-        <span><b><?= e($utilisateur['pseudo']) ?></b></span>
+        <a class="moi" href="profil.php"><?php avatar($utilisateur['pseudo'], (bool) $utilisateur['a_avatar'], 30); ?><b><?= e($utilisateur['pseudo']) ?></b></a>
         <form method="post" action="deconnexion.php">
             <?php champ_csrf(); ?>
             <button type="submit" class="discret">Se déconnecter</button>
@@ -87,6 +87,63 @@ function grille_vitrine(): void
         <svg class="fil" viewBox="0 0 400 400">
             <polyline pathLength="1" points="50,50 150,50 250,50 350,50 350,150 250,150 350,250 250,250 250,350"/>
         </svg>
+    </div>
+    <?php
+}
+
+/** Avatar du joueur, ou ses initiales sur une pastille si aucune image n'est envoyée ou visible. */
+function avatar(string $pseudo, bool $image, int $taille = 40): void
+{
+    if ($image) {
+        echo '<img class="avatar" src="avatar.php?p=' . e(rawurlencode($pseudo)) . '" alt="" width="' . $taille . '" height="' . $taille . '">';
+        return;
+    }
+    $teinte = hexdec(substr(md5(strtolower($pseudo)), 0, 2)) % 6;   // couleur stable pour un même pseudo
+    echo '<span class="avatar avatar-' . $teinte . ' avatar-' . $taille . '" aria-hidden="true">'
+        . e(mb_strtoupper(mb_substr($pseudo, 0, 1, 'UTF-8'), 'UTF-8')) . '</span>';
+}
+
+function lien_profil(string $pseudo): string
+{
+    return '<a href="profil.php?p=' . e(rawurlencode($pseudo)) . '">' . e($pseudo) . '</a>';
+}
+
+/**
+ * Bloc de discussion. Fonctionne sans JavaScript (formulaire classique) ; jeu.js l'actualise
+ * toutes les 2 secondes et envoie les messages sans recharger la page.
+ */
+function bloc_discussion(?int $partie, string $retour): void
+{
+    $liste = messages($partie);
+    ?>
+    <section class="discussion" aria-labelledby="titre-discussion">
+        <h2 id="titre-discussion"><?= $partie === null ? 'Discussion générale' : 'Discussion du salon' ?></h2>
+        <ol class="messages" id="messages" aria-live="polite" data-dernier="<?= $liste ? end($liste)['id'] : 0 ?>">
+            <?php foreach ($liste as $m): ?>
+                <li><span class="heure"><?= e($m['heure']) ?></span> <b><?= e($m['auteur']) ?></b> <span class="texte"><?= e($m['texte']) ?></span></li>
+            <?php endforeach; ?>
+        </ol>
+        <?php if (!$liste): ?><p class="mention vide-discussion">Aucun message pour l'instant.</p><?php endif; ?>
+        <form method="post" action="<?= e($retour) ?>" class="form-message" id="form-message">
+            <?php champ_csrf(); ?>
+            <input type="hidden" name="action" value="message">
+            <label for="texte-message" class="visuellement-cache">Votre message</label>
+            <input id="texte-message" name="texte" type="text" maxlength="<?= MESSAGE_MAX ?>" required autocomplete="off" placeholder="Écrire un message…">
+            <button type="submit">Envoyer</button>
+        </form>
+    </section>
+    <?php
+}
+
+/** Une grille de jeu ; $cliquable : chaque case ajoute ses lettres au mot en cours de saisie (jeu.js). */
+function grille_jeu(array $g, bool $cliquable = false): void
+{
+    ?>
+    <div class="grille grille-jeu grille-<?= (int) $g['colonnes'] ?><?= $cliquable ? ' grille-cliquable' : '' ?>" id="grille"
+         role="img" aria-label="Grille <?= (int) $g['lignes'] ?> × <?= (int) $g['colonnes'] ?> : <?= e(implode(' ', $g['cases'])) ?>">
+        <?php foreach ($g['cases'] as $i => $lettre): ?>
+            <span class="case" data-i="<?= (int) $i ?>" data-lettres="<?= e($lettre) ?>"><b><?= e(ucfirst(strtolower($lettre))) ?></b></span>
+        <?php endforeach; ?>
     </div>
     <?php
 }

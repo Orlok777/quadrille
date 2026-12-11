@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Note SSI – Quadrille (Boggle en ligne)</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm; }
+  body { font: 9.6pt/1.38 "Segoe UI", Arial, sans-serif; color: #1d1a26; margin: 0; }
+  h1 { font: 700 16pt Georgia, serif; margin: 0 0 2px; }
+  .sous { color: #5c566b; margin: 0 0 10px; font-size: 9pt; }
+  h2 { font: 700 11.5pt Georgia, serif; margin: 12px 0 5px; padding-bottom: 2px; border-bottom: 2px solid #c43f15; }
+  h3 { font-size: 9.8pt; margin: 8px 0 2px; color: #8a2709; }
+  ul { margin: 0 0 4px; padding-left: 15px; }
+  li { margin-bottom: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  th, td { text-align: left; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid #ddd3c2; }
+  th { font-size: 8.6pt; color: #5c566b; }
+  .ref { font-size: 8.4pt; color: #5c566b; margin-top: 10px; }
+  code { font-size: 8.8pt; }
+</style>
+</head>
+<body>
+<h1>Note SSI : sécurité et protection des données</h1>
+<p class="sous">Quadrille, Boggle en ligne · SAE S3, module L3 (R3.01) · Joseph Malet · PHP 8.2, PostgreSQL, Render (HTTPS)</p>
+
+<h2>1. Ce qui est en place</h2>
+
+<h3>Comptes et authentification</h3>
+<ul>
+  <li><b>Mots de passe</b> hachés en Argon2id ; 12 caractères minimum ; refus des mots de passe courants et de ceux qui ont fuité (Have I Been Pwned par k-anonymat : seuls 5 caractères de l'empreinte SHA-1 quittent le serveur).</li>
+  <li><b>Inscription</b> : adresse confirmée par lien avant la première connexion ; même réponse que l'adresse soit libre ou prise (pas d'énumération des comptes).</li>
+  <li><b>Connexion</b> : message et temps de réponse identiques que le compte existe ou non (hachage factice) ; double authentification TOTP facultative (clé chiffrée AES-256-GCM, anti-rejeu, 8 codes de secours hachés).</li>
+  <li><b>Récupération</b> : jeton aléatoire de 256 bits stocké haché, valable 30 min, <b>à usage unique</b> ; le changement ferme toutes les sessions et envoie une alerte. Courriels : API relais de l'université en ligne, PHPMailer (SMTP chiffré) en local, identifiants en variables d'environnement.</li>
+  <li><b>Actions sensibles</b> (mot de passe, 2FA, export, suppression) : le mot de passe est redemandé.</li>
+</ul>
+
+<h3>Protection contre les attaques web</h3>
+<ul>
+  <li><b>Force brute</b> : limitation de débit par IP, par compte et par couple IP/compte (compteurs HMAC, sans IP en clair) ; IP réelle lue derrière les proxys de Render.</li>
+  <li><b>Sessions</b> : cookie <code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Secure</code> ; identifiant régénéré à la connexion ; expiration après 30 min d'inactivité et 8 h au maximum ; page « Mes parties » inaccessible sans session.</li>
+  <li><b>CSRF</b> : jeton vérifié (<code>hash_equals</code>) sur tous les formulaires et requêtes d'écriture, déconnexion comprise.</li>
+  <li><b>Injection SQL</b> : uniquement des requêtes préparées PDO, y compris pour le JSON (<code>?::jsonb</code>).</li>
+  <li><b>XSS</b> : sorties échappées (<code>htmlspecialchars</code>, <code>textContent</code> en JavaScript) ; CSP stricte <code>default-src 'none'; script-src 'self'</code>, aucune ressource tierce.</li>
+  <li><b>Contrôle d'accès (IDOR)</b> : une partie, son salon et sa discussion ne sont accessibles qu'à ses joueurs ; une partie inexistante ou d'un autre joueur donne la même 404.</li>
+  <li><b>Injection de commande</b> (moteur C, dictionnaire Java) : liste blanche <code>^[A-Z]{3,25}$</code>, <code>proc_open</code> avec tableau d'arguments (aucun shell), chemins absolus hors du dossier public, <code>timeout</code>, codes de retour interprétés.</li>
+  <li><b>Triche</b> : mots, scores et chronomètre vérifiés uniquement côté serveur ; transaction avec verrou de ligne.</li>
+  <li><b>Fichiers envoyés</b> (avatars) : type réel vérifié, taille limitée, image redessinée par GD (métadonnées EXIF et contenu caché supprimés), servie avec un type fixé par le serveur.</li>
+  <li><b>En-têtes</b> : HSTS, anti-clickjacking, <code>nosniff</code>, <code>no-referrer</code> (le jeton de réinitialisation ne fuit pas), <code>no-store</code> ; versions masquées ; erreurs détaillées uniquement dans les journaux.</li>
+</ul>
+
+<h3>Données personnelles (RGPD)</h3>
+<ul>
+  <li><b>Minimisation</b> : pseudo, e-mail et données de jeu seulement ; profil public facultatif et masquable.</li>
+  <li><b>Droits</b> : page de confidentialité, export JSON complet (profil, parties, messages), suppression immédiate du compte ; un trigger anonymise le joueur dans les parties des autres.</li>
+  <li><b>Durées</b> : purge automatique des comptes non confirmés (24 h), inactifs (3 ans), des jetons et compteurs expirés, des salons abandonnés.</li>
+  <li><b>Secrets</b> hors du dépôt Git (variables d'environnement) ; base joignable uniquement depuis Render ; journal de sécurité sans e-mail ni IP en clair ; un seul cookie, strictement nécessaire.</li>
+</ul>
+
+<h2>2. Ce qui manque et me paraît primordial pour la SAE</h2>
+<table>
+  <thead><tr><th style="width:27%">Point</th><th>Risque</th><th style="width:33%">Mesure à prévoir</th></tr></thead>
+  <tbody>
+    <tr><td><b>Sauvegardes de la base</b></td><td>L'offre gratuite de Render n'en fait pas : une erreur ou une panne efface comptes et historiques.</td><td>Export <code>pg_dump</code> planifié et chiffré, test de restauration.</td></tr>
+    <tr><td><b>Modération de la discussion</b></td><td>Contenus injurieux ou illicites, harcèlement entre joueurs.</td><td>Bouton de signalement, blocage d'un joueur, rôle modérateur, filtre de mots.</td></tr>
+    <tr><td><b>Supervision</b></td><td>Le journal de sécurité existe, mais personne n'est alerté d'une attaque en cours.</td><td>Alertes sur les pics d'échecs de connexion et de limites atteintes.</td></tr>
+    <tr><td><b>Rectification</b></td><td>Droit RGPD incomplet : pas de changement d'e-mail ni de pseudo.</td><td>Changement d'e-mail avec confirmation sur l'ancienne et la nouvelle adresse.</td></tr>
+    <tr><td><b>Dépendances</b></td><td>PHPMailer, images Docker et bibliothèques Java peuvent recevoir des failles.</td><td>Veille et mises à jour (<code>composer audit</code>, Dependabot).</td></tr>
+    <tr><td><b>Disponibilité</b></td><td>Le service gratuit s'endort et un appel au moteur coûte du temps de calcul.</td><td>Mode réseau pour Java (<code>127.0.0.1</code>), limites de débit affinées, offre payante.</td></tr>
+    <tr><td><b>Mentions légales</b></td><td>Responsable de traitement et contact non désignés officiellement.</td><td>Mentions légales et registre validés avec l'équipe.</td></tr>
+  </tbody>
+</table>
+
+<p class="ref">Références : ANSSI, <i>Recommandations pour la sécurisation des sites web</i> ; CNIL, <i>Guide RGPD du développeur</i> et <i>Sécuriser les sites web</i> ; OWASP Top 10. Détail complet : <code>doc/securite.md</code> et <code>RGPD.md</code> dans le dépôt.</p>
+</body>
+</html>

@@ -27,12 +27,14 @@ function changer_epoch(array $u): void
     session_regenerate_id(true);
 }
 
-function notifier(array $u, string $sujet, string $texte): void
+/** Alerte de sécurité. $type : gabarit du relais d'envoi en ligne, s'il en existe un pour cette alerte. */
+function notifier(array $u, string $sujet, string $texte, string $type = ''): void
 {
     plus_tard(fn () => envoyer_mail(
         $u['email'],
         conf('app_name') . ' : ' . $sujet,
-        "Bonjour {$u['pseudo']},\n\n$texte\n\nSi vous n'êtes pas à l'origine de cette action, changez immédiatement votre mot de passe via « Mot de passe oublié ».\n"
+        "Bonjour {$u['pseudo']},\n\n$texte\n\nSi vous n'êtes pas à l'origine de cette action, changez immédiatement votre mot de passe via « Mot de passe oublié ».\n",
+        $type
     ));
 }
 
@@ -45,7 +47,7 @@ function changer_mot_de_passe(array $u, string $actuel, string $nouveau, string 
     db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($nouveau, algo_hachage()), $u['id']]);
     changer_epoch($u);
     journal_securite('mot_de_passe_change', $u['id']);
-    notifier($u, 'mot de passe modifié', 'Le mot de passe de votre compte vient d\'être modifié. Vos autres sessions ont été fermées.');
+    notifier($u, 'mot de passe modifié', 'Le mot de passe de votre compte vient d\'être modifié. Vos autres sessions ont été fermées.', 'password_changed');
     return null;
 }
 
@@ -124,7 +126,9 @@ function exporter_donnees(array $u, string $mdp): ?string
         'derniere_connexion_le'  => $date($u['last_login_at']),
         'double_authentification' => $u['totp_secret'] !== null,
         'codes_de_secours_restants' => (int) $q->fetchColumn(),
+        'profil_public'          => ['visible' => (bool) $u['profil_public'], 'presentation' => $u['bio'], 'avatar' => (bool) $u['a_avatar']],
         'parties'                => parties_export((int) $u['id']),
+        'messages'               => messages_export((int) $u['id']),
         'non_inclus'             => 'Mot de passe et clé de double authentification : stockés uniquement sous forme hachée ou chiffrée.',
     ];
     journal_securite('donnees_exportees', $u['id']);
@@ -143,6 +147,12 @@ function supprimer_compte(array $u, string $mdp, bool $confirme): ?string
     $erreur = reauthentifier($u, $mdp);
     if ($erreur !== null) {
         return $erreur;
+    }
+    // Il quitte d'abord ses salons pas encore lancés (le créateur passe au joueur suivant).
+    $q = db()->prepare("SELECT id FROM parties WHERE etat = 'attente' AND " . SQL_EST_JOUEUR);
+    $q->execute([$u['id']]);
+    foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $salon) {
+        quitter_salon((int) $salon, $u);
     }
     db()->prepare('DELETE FROM users WHERE id = ?')->execute([$u['id']]);
     journal_securite('compte_supprime', $u['id']);

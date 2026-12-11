@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Création et mise à jour automatiques du schéma PostgreSQL, à la première connexion.
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 function table_existe(PDO $pdo, string $table): bool
 {
@@ -31,7 +31,7 @@ function migrer(PDO $pdo): void
     try {
         $pdo->query('SELECT pg_advisory_xact_lock(4242)');
         $version = version_schema($pdo);
-        $etapes = [1 => 'schema.pgsql.sql', 2 => 'migration_2.sql', 3 => 'migration_3.sql'];
+        $etapes = [1 => 'schema.pgsql.sql', 2 => 'migration_2.sql', 3 => 'migration_3.sql', 4 => 'migration_4.sql'];
         foreach ($etapes as $numero => $fichier) {
             if ($version < $numero) {
                 $pdo->exec((string) file_get_contents(RACINE . '/sql/' . $fichier));

@@ -141,6 +141,8 @@ function entretien(): void
     $pdo->prepare('DELETE FROM email_verifications WHERE expires_at < ?')->execute([$t]);
     $pdo->prepare('DELETE FROM users WHERE verified_at IS NULL AND created_at < ?')->execute([$t - VERIF_DUREE]);
     $pdo->prepare('DELETE FROM users WHERE last_login_at < ?')->execute([$t - INACTIVITE_MAX]);
+    // Salons jamais lancés : fermés au bout d'une journée.
+    $pdo->exec("DELETE FROM parties WHERE etat = 'attente' AND cree_le < now() - interval '1 day'");
 }
 
 // --- Mots de passe ----------------------------------------------------------
@@ -208,7 +210,8 @@ function utilisateur_courant(): ?array
         return null;
     }
     $q = db()->prepare(
-        'SELECT id, pseudo, email, password_hash, session_epoch, created_at, verified_at, last_login_at, totp_secret
+        'SELECT id, pseudo, email, password_hash, session_epoch, created_at, verified_at, last_login_at, totp_secret,
+                bio, profil_public, avatar IS NOT NULL AS a_avatar
          FROM users WHERE id = ?'
     );
     $q->execute([$_SESSION['uid']]);
@@ -236,6 +239,10 @@ function creer_compte(string $pseudo, string $email, string $mdp, string $confir
     $email = mb_strtolower($email);
     if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return "L'adresse e-mail n'est pas valide.";
+    }
+    if (conf('mail_mode') === 'api' && !adresse_universitaire($email)) {
+        // Le relais d'envoi n'écrit qu'aux adresses de l'université : sans elles, aucune confirmation possible.
+        return 'Utilisez votre adresse universitaire (@edu.univ-eiffel.fr ou @univ-eiffel.fr).';
     }
     $erreur = erreur_nouveau_mot_de_passe($mdp, $confirmation, $pseudo);
     if ($erreur !== null) {
@@ -292,10 +299,13 @@ function envoyer_lien_verification(int $id, string $email): void
     db()->prepare('DELETE FROM email_verifications WHERE user_id = ?')->execute([$id]);
     db()->prepare('INSERT INTO email_verifications (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
         ->execute([hash('sha256', $jeton), $id, time() + VERIF_DUREE]);
+    $lien = conf('app_url') . "/verifier.php?token=$jeton";
     envoyer_mail(
         $email,
         conf('app_name') . ' : confirmez votre adresse',
-        "Bienvenue !\n\nPour activer votre compte, confirmez votre adresse avec ce lien (valable 24 heures) :\n\n" . conf('app_url') . "/verifier.php?token=$jeton\n\nSans confirmation, le compte et ses données sont supprimés automatiquement après 24 heures.\nSi vous n'avez rien demandé, ignorez ce message.\n"
+        "Bienvenue !\n\nPour activer votre compte, confirmez votre adresse avec ce lien (valable 24 heures) :\n\n$lien\n\nSans confirmation, le compte et ses données sont supprimés automatiquement après 24 heures.\nSi vous n'avez rien demandé, ignorez ce message.\n",
+        'email_verification',
+        ['link' => $lien]
     );
 }
 
@@ -469,10 +479,13 @@ function demander_reinitialisation(string $email): void
         db()->prepare('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
             ->execute([hash('sha256', $jeton), $id, time() + RESET_DUREE]);
         journal_securite('reinitialisation_demandee', $id);
+        $lien = conf('app_url') . "/reinitialiser.php?token=$jeton";
         envoyer_mail(
             $email,
             conf('app_name') . ' : réinitialisation de votre mot de passe',
-            "Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 30 minutes, utilisable une seule fois) :\n\n" . conf('app_url') . "/reinitialiser.php?token=$jeton\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.\n"
+            "Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 30 minutes, utilisable une seule fois) :\n\n$lien\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.\n",
+            'password_reset',
+            ['link' => $lien]
         );
     });
 }
@@ -517,7 +530,8 @@ function appliquer_reinitialisation(string $jeton, array $utilisateur, string $m
     plus_tard(fn () => envoyer_mail(
         $utilisateur['email'],
         conf('app_name') . ' : votre mot de passe a été modifié',
-        "Bonjour,\n\nLe mot de passe de votre compte vient d'être modifié et toutes vos sessions ont été fermées.\n\nSi vous n'êtes pas à l'origine de ce changement, refaites immédiatement une demande de réinitialisation.\n"
+        "Bonjour,\n\nLe mot de passe de votre compte vient d'être modifié et toutes vos sessions ont été fermées.\n\nSi vous n'êtes pas à l'origine de ce changement, refaites immédiatement une demande de réinitialisation.\n",
+        'password_changed'
     ));
     return null;
 }

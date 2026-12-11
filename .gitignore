@@ -4,3 +4,5 @@ data/*
 .claude/
 Docs/
 COURRIEL.md
+vendor/
+moteur/data/*.lex
