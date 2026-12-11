@@ -99,6 +99,11 @@ function db(): PDO
         throw new RuntimeException('database_url manquante ou invalide (postgresql://utilisateur:motdepasse@hote:port/base).');
     }
     $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s', $url['host'], $url['port'] ?? 5432, ltrim($url['path'], '/'));
+    // Base hébergée hors de Render (Neon) : ?sslmode=require impose une connexion chiffrée.
+    parse_str($url['query'] ?? '', $parametres);
+    if (in_array($parametres['sslmode'] ?? '', ['require', 'verify-ca', 'verify-full'], true)) {
+        $dsn .= ';sslmode=' . $parametres['sslmode'];
+    }
     $pdo = new PDO($dsn, rawurldecode($url['user']), rawurldecode($url['pass'] ?? ''), $options);
     migrer($pdo);
     return $pdo;
