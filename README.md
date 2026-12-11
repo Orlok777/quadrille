@@ -47,7 +47,7 @@ qu'utilise le Dockerfile) ; sinon `words.txt` produit par `NormalizedExtractor` 
 ## Mettre en ligne
 
 Sur Render : New > Blueprint, puis choisir ce dépôt. `render.yaml` crée le site et la base PostgreSQL.
-Le Dockerfile compile le moteur C, construit le dictionnaire `fr.lex`, le jar Java et installe PHPMailer.
+Le Dockerfile compile le moteur C, construit le dictionnaire `fr.lex` et le jar Java.
 
 E-mails en ligne : **relais d'envoi de l'enseignant** (`https://tfressin.fr/elearning/api/v1/send`, obligatoire,
 Render bloquant les ports SMTP). Déclarer l'adresse `https://` du site sur la page API relais, générer la clé

@@ -14,12 +14,10 @@ FROM maven:3.9-eclipse-temurin-17 AS jdict
 COPY jdict /jdict
 RUN mvn -q -f /jdict/pom.xml -DskipTests package
 
-# Étape 3 : bibliothèques PHP (PHPMailer, utilisé en local ; en ligne, l'API d'envoi le remplace).
-FROM composer:2 AS vendor
-COPY composer.json /app/
-RUN composer install -d /app --no-dev --no-interaction --no-progress --ignore-platform-reqs
+# PHPMailer n'est pas installé dans l'image : il ne sert qu'en local. En ligne, Render bloque les ports
+# SMTP et les e-mails passent par le relais de l'enseignant (src/mail.php) : une dépendance de moins à surveiller.
 
-# Étape 4 : site PHP. Seuls les exécutables et les données sont repris, pas les compilateurs.
+# Étape 3 : site PHP. Seuls les exécutables et les données sont repris, pas les compilateurs.
 FROM php:8.2-apache
 
 # Sans réglage de langue, les accents renvoyés par Java deviennent des « ? ».
@@ -47,7 +45,6 @@ COPY . /var/www/html/
 COPY --from=moteur /moteur/bin /var/www/html/moteur/bin
 COPY --from=moteur /moteur/data/fr.lex /var/www/html/moteur/data/fr.lex
 COPY --from=jdict /jdict/target/jdict.jar /var/www/html/jdict/jdict.jar
-COPY --from=vendor /app/vendor /var/www/html/vendor
 RUN chown -R www-data:www-data /var/www/html/data
 
 # Emplacements lus par le site (voir src/bootstrap.php). Les définitions, produites à partir du
