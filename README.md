@@ -46,7 +46,8 @@ qu'utilise le Dockerfile) ; sinon `words.txt` produit par `NormalizedExtractor` 
 
 ## Mettre en ligne
 
-Sur Render : New > Blueprint, puis choisir ce dépôt. `render.yaml` crée le site et la base PostgreSQL.
+Sur Render : New > Blueprint, puis choisir ce dépôt. `render.yaml` crée le site.
+La base PostgreSQL est chez Neon : coller son adresse de connexion (avec `?sslmode=require`) dans `DATABASE_URL`.
 Le Dockerfile compile le moteur C, construit le dictionnaire `fr.lex` et le jar Java.
 
 E-mails en ligne : **relais d'envoi de l'enseignant** (`https://tfressin.fr/elearning/api/v1/send`, obligatoire,
@@ -94,4 +95,4 @@ sh jdict/tests/test.sh                   # dictionnaire Java : 14 tests
 - Héberger les fichiers de définitions du Wiktionnaire (plusieurs centaines de Mo) pour activer les définitions en ligne.
 - Discussion : signalement et modération des messages.
 - Changement d'adresse e-mail et de pseudo (rectification).
-- Alertes automatiques sur le journal de sécurité, et sauvegardes (absentes de l'offre gratuite de Render).
+- Alertes automatiques sur le journal de sécurité, et sauvegardes de la base.

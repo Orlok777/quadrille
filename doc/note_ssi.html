@@ -14,6 +14,7 @@
   li { margin-bottom: 2px; }
   table { width: 100%; border-collapse: collapse; margin-top: 4px; }
   th, td { text-align: left; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid #ddd3c2; }
+  tr { break-inside: avoid; }
   th { font-size: 8.6pt; color: #5c566b; }
   .ref { font-size: 8.4pt; color: #5c566b; margin-top: 10px; }
   code { font-size: 8.8pt; }
@@ -21,7 +22,7 @@
 </head>
 <body>
 <h1>Note SSI : sécurité et protection des données</h1>
-<p class="sous">Quadrille, Boggle en ligne · SAE S3, module L3 (R3.01) · Joseph Malet · PHP 8.2, PostgreSQL, Render (HTTPS)</p>
+<p class="sous">Quadrille, Boggle en ligne · SAE S3, module L3 (R3.01) · Joseph Malet · PHP 8.2 sur Render (HTTPS), PostgreSQL chez Neon</p>
 
 <h2>1. Ce qui est en place</h2>
 
@@ -45,7 +46,7 @@
   <li><b>Injection de commande</b> (moteur C, dictionnaire Java) : liste blanche <code>^[A-Z]{3,25}$</code>, <code>proc_open</code> avec tableau d'arguments (aucun shell), chemins absolus hors du dossier public, <code>timeout</code>, codes de retour interprétés.</li>
   <li><b>Triche</b> : mots, scores et chronomètre vérifiés uniquement côté serveur ; transaction avec verrou de ligne.</li>
   <li><b>Fichiers envoyés</b> (avatars) : type réel vérifié, taille limitée, image redessinée par GD (métadonnées EXIF et contenu caché supprimés), servie avec un type fixé par le serveur.</li>
-  <li><b>En-têtes</b> : HSTS, anti-clickjacking, <code>nosniff</code>, <code>no-referrer</code> (le jeton de réinitialisation ne fuit pas), <code>no-store</code> ; versions masquées ; erreurs détaillées uniquement dans les journaux.</li>
+  <li><b>En-têtes</b> : HSTS, anti-clickjacking, <code>nosniff</code>, <code>no-referrer</code> (le jeton de réinitialisation ne fuit pas), <code>no-store</code> ; versions masquées ; erreurs détaillées uniquement dans les journaux, sans les arguments des fonctions (des mots de passe y apparaissaient : défaut constaté puis corrigé).</li>
 </ul>
 
 <h3>Données personnelles (RGPD)</h3>
@@ -53,14 +54,15 @@
   <li><b>Minimisation</b> : pseudo, e-mail et données de jeu seulement ; profil public facultatif et masquable.</li>
   <li><b>Droits</b> : page de confidentialité, export JSON complet (profil, parties, messages), suppression immédiate du compte ; un trigger anonymise le joueur dans les parties des autres.</li>
   <li><b>Durées</b> : purge automatique des comptes non confirmés (24 h), inactifs (3 ans), des jetons et compteurs expirés, des salons abandonnés.</li>
-  <li><b>Secrets</b> hors du dépôt Git (variables d'environnement) ; base joignable uniquement depuis Render ; journal de sécurité sans e-mail ni IP en clair ; un seul cookie, strictement nécessaire.</li>
+  <li><b>Secrets</b> hors du dépôt Git (variables d'environnement) ; base hébergée chez Neon (Francfort), protégée par mot de passe et jointe par une connexion chiffrée (<code>sslmode=require</code>) ; journal de sécurité sans e-mail ni IP en clair ; un seul cookie, strictement nécessaire.</li>
 </ul>
 
-<h2>2. Ce qui manque et me paraît primordial pour la SAE</h2>
+<h2 style="break-before: page; margin-top: 0">2. Ce qui manque et me paraît primordial pour la SAE</h2>
 <table>
   <thead><tr><th style="width:27%">Point</th><th>Risque</th><th style="width:33%">Mesure à prévoir</th></tr></thead>
   <tbody>
-    <tr><td><b>Sauvegardes de la base</b></td><td>L'offre gratuite de Render n'en fait pas : une erreur ou une panne efface comptes et historiques.</td><td>Export <code>pg_dump</code> planifié et chiffré, test de restauration.</td></tr>
+    <tr><td><b>Sauvegardes de la base</b></td><td>Aucune sauvegarde indépendante de l'hébergeur : une erreur, une panne ou la fin d'une offre gratuite peut effacer comptes et historiques.</td><td>Export <code>pg_dump</code> planifié et chiffré, test de restauration.</td></tr>
+    <tr><td><b>Accès à la base</b></td><td>La base est joignable depuis Internet : si l'adresse de connexion fuit, les données sont exposées.</td><td>Restreindre les adresses IP autorisées, vérifier le certificat (<code>verify-full</code>), compte SQL aux droits limités.</td></tr>
     <tr><td><b>Modération de la discussion</b></td><td>Contenus injurieux ou illicites, harcèlement entre joueurs.</td><td>Bouton de signalement, blocage d'un joueur, rôle modérateur, filtre de mots.</td></tr>
     <tr><td><b>Supervision</b></td><td>Le journal de sécurité existe, mais personne n'est alerté d'une attaque en cours.</td><td>Alertes sur les pics d'échecs de connexion et de limites atteintes.</td></tr>
     <tr><td><b>Rectification</b></td><td>Droit RGPD incomplet : pas de changement d'e-mail ni de pseudo.</td><td>Changement d'e-mail avec confirmation sur l'ancienne et la nouvelle adresse.</td></tr>
