@@ -1,5 +1,5 @@
--- Démonstration du module L2 (à lancer avec psql sur une base migrée) :
---   psql -d quadrille -f sql/demo_bdd.sql
+-- Démonstration du module L2, à lancer avec psql sur une base où la structure est installée (voir README.md) :
+--   psql -d quadrille -f demo_bdd.sql
 -- Tout se passe dans une transaction annulée à la fin : la base n'est pas modifiée.
 
 BEGIN;
@@ -14,9 +14,9 @@ SELECT a.id, 'finie', jsonb_build_object(
     'nom', 'Duel de démonstration', 'langue', 'fr', 'duree', 180,
     'grille', '{"lignes": 4, "colonnes": 4, "cases": ["E","U","E","S","O","I","N","I","I","J","E","L","M","I","A","E"]}'::jsonb,
     'joueurs', jsonb_build_array(
-        jsonb_build_object('id', a.id, 'pseudo', a.pseudo, 'score', 4,
-            'mots', '[{"mot":"JOIE","points":1},{"mot":"LIENS","points":2},{"mot":"MIEL","points":1}]'::jsonb),
-        jsonb_build_object('id', b.id, 'pseudo', b.pseudo, 'score', 6,
+        jsonb_build_object('id', a.id, 'pseudo', a.pseudo, 'score', 3,
+            'mots', '[{"mot":"JOIE","points":1},{"mot":"LIENS","points":2}]'::jsonb),
+        jsonb_build_object('id', b.id, 'pseudo', b.pseudo, 'score', 4,
             'mots', '[{"mot":"JOIES","points":2},{"mot":"LIEN","points":1},{"mot":"NIES","points":1}]'::jsonb)))
 FROM users a, users b WHERE a.pseudo = 'demo_alice' AND b.pseudo = 'demo_bob';
 
