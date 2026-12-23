@@ -8,12 +8,15 @@
  * rangées dans un tableau et désignées par leur indice (-1 = aucune).
  * La cellule 0 est la racine. Chaque mot se termine par une cellule '\0' ; les frères sont triés
  * par lettre, donc le '\0' (s'il existe) est toujours le premier fils.
+ * Les champs de bits rangent une cellule dans 8 octets au lieu de 12 : le fichier est plus petit d'un tiers.
  */
 typedef struct {
-    char    element;
-    int32_t fils;
-    int32_t frere;
+    int64_t element : 8;
+    int64_t fils    : 28;
+    int64_t frere   : 28;
 } Noeud;
+
+#define CELLULES_MAX (1 << 27)   /* plus grand indice possible sur 28 bits signés */
 
 typedef struct {
     Noeud  *noeuds;
@@ -46,7 +49,6 @@ void  lex_libere(Lex *lex);
 
 /* Ajoute un mot (déjà normalisé). Renvoie 1 s'il était absent, 0 sinon. */
 int   lex_ajoute(Lex *lex, const char *mot);
-int   lex_contient(const Lex *lex, const char *mot);
 /* LEX_PRESENT, LEX_PREFIXE (début d'un mot présent) ou LEX_ABSENT. */
 int   lex_cherche(const Lex *lex, const char *mot);
 

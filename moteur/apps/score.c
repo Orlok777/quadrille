@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include "boggle.h"
 
-/* Usage : score MOT1 MOT2 ... -> affiche le score total (doublons comptés une fois). */
+/* Usage : score MOT1 MOT2 ... -> affiche le score total. */
 int main(int argc, char *argv[])
 {
     if (demande_auteur(argc, argv)) {

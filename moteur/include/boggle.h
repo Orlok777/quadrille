@@ -15,7 +15,7 @@
  * 3-4 lettres : 1, 5 : 2, 6 : 3, 7 : 5, 8 et plus : 11, moins de 3 : 0. */
 int score_mot(const char *mot);
 
-/* Renvoie le score associé à une liste de mots (les doublons ne comptent qu'une fois). */
+/* Renvoie le score associé à une liste de mots (supposés valides et distincts). */
 int score(char *mots[], int nombre);
 
 /* Si l'unique paramètre est "author", affiche les auteurs et renvoie 1. */

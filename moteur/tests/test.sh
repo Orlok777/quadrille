@@ -33,7 +33,7 @@ verifie "lookup : accents normalisés"         "0" "$(code $B/dictionnary_lookup
 verifie "lookup : dictionnaire absent -> 254" "254" "$(code $B/dictionnary_lookup tests/absent.lex OUI)"
 
 verifie "en-tête .lex : taille de l'en-tête"  "16" "$(od -A n -t d4 -N 4 tests/mots.lex | tr -d ' ')"
-verifie "en-tête .lex : taille d'une cellule" "12" "$(od -A n -t d4 -j 12 -N 4 tests/mots.lex | tr -d ' ')"
+verifie "en-tête .lex : taille d'une cellule" "8" "$(od -A n -t d4 -j 12 -N 4 tests/mots.lex | tr -d ' ')"
 
 verifie "grid_path OUI (exemple officiel)"    "10 5 2" "$(run $B/grid_path OUI $INTERFACE)"
 verifie "grid_path OUI -> 0"                  "0" "$(code $B/grid_path OUI $INTERFACE)"

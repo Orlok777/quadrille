@@ -9,19 +9,16 @@ static int32_t nouveau_noeud(Lex *lex, char c, int32_t frere)
 {
     if (lex->taille == lex->capacite) {
         int32_t cap = lex->capacite ? lex->capacite * 2 : 1024;
-        Noeud *n = realloc(lex->noeuds, (size_t) cap * sizeof *n);
+        Noeud *n = cap <= CELLULES_MAX ? realloc(lex->noeuds, (size_t) cap * sizeof *n) : NULL;
         if (!n) {
-            perror("realloc");
+            fprintf(stderr, "Dictionnaire trop grand\n");
             exit(EXIT_FAILURE);
         }
         lex->noeuds = n;
         lex->capacite = cap;
     }
     int32_t i = lex->taille++;
-    memset(&lex->noeuds[i], 0, sizeof lex->noeuds[i]);   /* octets de remplissage à zéro dans le fichier */
-    lex->noeuds[i].element = c;
-    lex->noeuds[i].fils = LEX_AUCUN;
-    lex->noeuds[i].frere = frere;
+    lex->noeuds[i] = (Noeud) { .element = c, .fils = LEX_AUCUN, .frere = frere };
     return i;
 }
 
@@ -113,11 +110,6 @@ int lex_cherche(const Lex *lex, const char *mot)
     return lex_est_mot(lex, n) ? LEX_PRESENT : LEX_PREFIXE;
 }
 
-int lex_contient(const Lex *lex, const char *mot)
-{
-    return lex_cherche(lex, mot) == LEX_PRESENT;
-}
-
 int lex_sauve(const Lex *lex, const char *chemin)
 {
     FILE *f = fopen(chemin, "wb");
@@ -150,22 +142,16 @@ Lex *lex_charge(const char *chemin)
         goto fin;
     }
     lex = calloc(1, sizeof *lex);
-    lex->noeuds = malloc((size_t) e.nb_cellules * sizeof(Noeud));
-    if (!lex->noeuds || fread(lex->noeuds, sizeof(Noeud), (size_t) e.nb_cellules, f) != (size_t) e.nb_cellules) {
-        goto erreur;   /* fichier tronqué */
+    if (!lex) {
+        goto fin;
     }
     lex->taille = lex->capacite = e.nb_cellules;
     lex->nb_mots = e.nb_mots;
-    for (int32_t i = 0; i < lex->taille; i++) {   /* indices hors du tableau : fichier corrompu */
-        const Noeud *n = &lex->noeuds[i];
-        if (n->fils < LEX_AUCUN || n->fils >= lex->taille || n->frere < LEX_AUCUN || n->frere >= lex->taille) {
-            goto erreur;
-        }
+    lex->noeuds = malloc((size_t) e.nb_cellules * sizeof(Noeud));
+    if (!lex->noeuds || fread(lex->noeuds, sizeof(Noeud), (size_t) e.nb_cellules, f) != (size_t) e.nb_cellules) {
+        lex_libere(lex);   /* fichier tronqué */
+        lex = NULL;
     }
-    goto fin;
-erreur:
-    lex_libere(lex);
-    lex = NULL;
 fin:
     fclose(f);
     return lex;

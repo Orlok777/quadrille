@@ -41,9 +41,8 @@ void frequences_libere(TableFrequences *t);
 /* Tire chaque case au hasard en respectant les poids. */
 void grille_aleatoire(Grille *g, const TableFrequences *t, uint64_t graine);
 
-/* Le mot (normalisé) peut-il être formé en suivant des cases voisines, chacune au plus une fois ? */
-int grille_contient(const Grille *g, const char *mot);
-/* Idem, et trace[0..*longueur-1] reçoit les indices des cases utilisées (lignes après lignes, depuis 0). */
+/* Le mot (normalisé) peut-il être formé en suivant des cases voisines, chacune au plus une fois ?
+ * Si oui, trace[0..*longueur-1] reçoit les indices des cases utilisées (lignes après lignes, depuis 0). */
 int grille_chemin(const Grille *g, const char *mot, int *trace, int *longueur);
 
 /* Appelle « rappel » une fois par mot du dictionnaire présent dans la grille (longueur >= min). Renvoie le nombre de mots. */

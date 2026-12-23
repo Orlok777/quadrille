@@ -191,12 +191,6 @@ int grille_chemin(const Grille *g, const char *mot, int *trace, int *longueur)
     return 0;
 }
 
-int grille_contient(const Grille *g, const char *mot)
-{
-    int trace[GRILLE_MAX * GRILLE_MAX], longueur;
-    return grille_chemin(g, mot, trace, &longueur);
-}
-
 /* ---------- Solveur : parcours commun de la grille et de l'arbre ---------- */
 
 typedef struct {
@@ -220,7 +214,6 @@ static void explore(Solveur *s, int i, int32_t noeud, size_t l)
     for (const char *c = s->g->cases[i]; *c; c++) {
         noeud = lex_fils(s->dico, noeud, *c);
         if (noeud == LEX_AUCUN) {
-            s->prefixe[l] = '\0';
             return;   /* aucun mot ne commence ainsi : on coupe la branche */
         }
         s->prefixe[l++] = *c;
@@ -243,7 +236,6 @@ static void explore(Solveur *s, int i, int32_t noeud, size_t l)
         }
     }
     s->utilise[i] = 0;
-    s->prefixe[l] = '\0';
 }
 
 long grille_resout(const Grille *g, const Lex *dico, int longueur_min,

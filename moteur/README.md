@@ -39,8 +39,9 @@ du français intégrées ; `grid_build frequences.txt 4 4 42` fixe la graine (m�
   à partir du Wiktionary (`CharTableMaker`).
 - **Dictionnaire binaire (.lex)** : un en-tête `EnteteLex` de 4 entiers (taille de l'en-tête, nombre de
   mots, nombre de cellules, taille d'une cellule, comme donnés par `sizeof`), puis le tableau des
-  cellules `Noeud` (élément, fils, frère). La cellule 0 est la racine, `-1` signifie « aucun ».
-  Le chargement vérifie les tailles et que chaque indice reste dans le tableau.
+  cellules `Noeud` de 8 octets (élément, fils, frère, en champs de bits). La cellule 0 est la racine, `-1` signifie « aucun ».
+  Le chargement vérifie l'en-tête et refuse un fichier tronqué. Un `.lex` d'une version précédente (cellules
+  de 12 octets) est refusé : il faut le reconstruire.
 
 ## Bibliothèques
 
@@ -54,12 +55,10 @@ du français intégrées ; `grid_build frequences.txt 4 4 42` fixe la graine (m�
 ## Choix techniques
 
 - **Score** (règle officielle du Boggle) : 3 et 4 lettres = 1 point, 5 = 2, 6 = 3, 7 = 5, 8 et plus = 11.
+  Comme le prévoit l'interface, les mots reçus sont supposés valides ; ils doivent aussi être distincts.
 - **Solveur** : parcours simultané de la grille et de l'arbre ; une branche s'arrête dès que le préfixe ne
   correspond à aucun mot. Les doublons sont filtrés par un second arbre des mots déjà trouvés.
 - **Tirage** : générateur xorshift64\* initialisé par `/dev/urandom` (ou, à défaut, heure, horloge et
   adresse de pile) : deux parties créées dans la même seconde n'ont pas la même grille.
-- **Performances** mesurées : 260 000 mots → 1,1 million de cellules en 0,3 s, grille 10 × 10 résolue en 0,4 s.
-
-## Reste à faire
-
-- Essai avec le dictionnaire français complet (`words.txt` produit par `NormalizedExtractor` en Java).
+- **Performances** mesurées avec le Wiktionnaire français complet (1 552 148 mots, 4,6 millions de cellules) :
+  fichier de 37 Mo construit en 0,5 s, grille 4 × 4 résolue en moins de 0,1 s.

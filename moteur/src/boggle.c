@@ -1,16 +1,11 @@
 #include "boggle.h"
-#include "mots.h"
 
 #include <stdio.h>
 #include <string.h>
 
 int score_mot(const char *mot)
 {
-    char norm[MOT_MAX];
-    if (!normalise(mot, norm, sizeof norm)) {
-        return 0;
-    }
-    size_t n = strlen(norm);
+    size_t n = strlen(mot);
     if (n < LONGUEUR_MIN) return 0;
     if (n <= 4) return 1;
     if (n == 5) return 2;
@@ -23,18 +18,7 @@ int score(char *mots[], int nombre)
 {
     int total = 0;
     for (int i = 0; i < nombre; i++) {
-        char a[MOT_MAX];
-        int doublon = 0;
-        if (!normalise(mots[i], a, sizeof a)) {
-            continue;
-        }
-        for (int j = 0; j < i && !doublon; j++) {
-            char b[MOT_MAX];
-            doublon = normalise(mots[j], b, sizeof b) && strcmp(a, b) == 0;
-        }
-        if (!doublon) {
-            total += score_mot(a);
-        }
+        total += score_mot(mots[i]);
     }
     return total;
 }
