@@ -46,7 +46,7 @@ page_debut($titres[$vue], 'accueil');
     <section class="vitrine">
         <?php logo(); ?>
         <h1>Tracez des mots.<br>Battez vos amis.</h1>
-        <p class="accroche">Le jeu de lettres en ligne où chaque partie est une nouvelle grille : reliez les lettres voisines et trouvez plus de mots que vos adversaires avant la fin du temps.</p>
+        <p class="accroche">Le jeu de Boggle en ligne où chaque partie est une nouvelle grille : reliez les lettres voisines et trouvez plus de mots que vos adversaires avant la fin du temps.</p>
         <?php grille_vitrine(); ?>
         <ol class="regles">
             <li><b>Une grille</b> tirée au sort</li>

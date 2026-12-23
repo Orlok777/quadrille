@@ -42,7 +42,7 @@ page_debut('Confidentialité', 'simple');
 
     <h2>Qui y a accès</h2>
     <ul>
-        <li><b>Render</b> (hébergement du site et de la base, centre de données de Francfort, Union européenne).</li>
+        <li><b>Render</b> (hébergement du site) et <b>Neon</b> (hébergement de la base de données) : centres de données de Francfort, Union européenne.</li>
         <li><b>API d'envoi d'e-mails mise à disposition par l'enseignant</b> (projet universitaire) : reçoit votre adresse e-mail et le contenu du message.</li>
         <li><b>Les autres joueurs</b> : votre pseudo, vos scores et vos messages dans les salons où vous jouez ; votre profil seulement s'il est public.</li>
         <li><b>Have I Been Pwned</b> : pour vérifier qu'un nouveau mot de passe n'a pas fuité, seuls les 5 premiers caractères de son empreinte sont envoyés. Le mot de passe ne quitte jamais notre serveur.</li>
