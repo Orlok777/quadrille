@@ -76,6 +76,7 @@ Les programmes (`DictionaryMaker`, `DictionarySearcher`…) ne font que lire les
 
 ## Limites connues
 
-- Testé sur des extraits de dump (`src/test/resources`), pas encore sur le dump complet. Le dump français
-  ne pourra être indexé que si le fichier de définitions reste sous 4 Go (positions sur 4 octets).
+- Le fichier de définitions doit rester sous 4 Go (positions sur 4 octets). Le dump français complet du
+  1er décembre 2026 donne 2 038 366 mots et un fichier de 328 Mo, en 7 minutes environ.
+- Dump anglais complet non essayé, seulement un extrait.
 - Interface JavaFX (facultative) non réalisée.
